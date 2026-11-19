@@ -7,6 +7,9 @@ from .converters import RegionConverter
 from .errors import zarejestruj_obsluge_bledow
 from .filters import zarejestruj_filtry
 from .services import dostepne_regiony
+from flask_wtf.csrf import CSRFProtect
+
+csrf=CSRFProtect()
 
 def create_app(nazwa_konfiguracji="rozwojowa"):
     app = Flask(__name__)
@@ -43,5 +46,6 @@ def create_app(nazwa_konfiguracji="rozwojowa"):
         return response
 
     zarejestruj_obsluge_bledow(app)
+    csrf.init_app(app)
 
     return app

@@ -1,4 +1,5 @@
 import csv
+import io
 from pathlib import Path
 
 
@@ -30,12 +31,14 @@ def dostepne_regiony(sciezka):
     return regiony
 
 
-def policz_wskazniki(sciezka, region=None):
-    """Liczy wskazniki dla wybranego regionu lub wszystkich zamowien."""
+def policz_wskazniki(sciezka, region=None, rok=None):
     zamowienia = wczytaj_zamowienia(sciezka)
 
     if region is not None:
         zamowienia = [z for z in zamowienia if z["region"] == region]
+
+    if rok is not None:
+        zamowienia = [z for z in zamowienia if z["data"].startswith(str(rok))]
 
     liczba_zamowien = len(zamowienia)
     przychod = round(sum(z["przychod"] for z in zamowienia), 2)
@@ -56,10 +59,13 @@ def policz_wskazniki(sciezka, region=None):
 
 lista_RAPORTY = []
 
-def zapisz_raport(rok, region):
-    raport = {"rok": rok, "region": region}
-    lista_RAPORTY.append(raport)
+def zapisz_raport(rok, region, uwagi=""):
+    raport = {"rok": rok, "region": region, "uwagi":uwagi}
+    if raport not in lista_RAPORTY:
+        lista_RAPORTY.append(raport)
     return raport
+def wykaz_raportow():
+    return lista_RAPORTY
 
 def raporty_roku(rok):
     return [r for r in lista_RAPORTY if r["rok"] == rok]
@@ -67,3 +73,24 @@ def raporty_roku(rok):
 def zestawienie_regionow(sciezka):
     regiony = sorted(dostepne_regiony(sciezka))
     return [policz_wskazniki(sciezka, region) for region in regiony]
+
+WYMAGANE_KOLUMNY = {"data", "region", "przychod", "koszt"}
+
+def wczytaj_zbior(strumien):
+    raw = strumien.read()
+    if isinstance(raw, bytes):
+        tekst = raw.decode("utf-8")  
+    else:
+        tekst = raw
+
+    reader = csv.DictReader(io.StringIO(tekst))
+    pola = set(reader.fieldnames or [])
+    brakujace = sorted(WYMAGANE_KOLUMNY - pola)
+    if brakujace:
+        raise ValueError(f"brak kolumn: {', '.join(brakujace)}")
+
+    wiersze = [
+        wiersz for wiersz in reader
+        if any(wiersz.values())
+    ]
+    return len(wiersze)
