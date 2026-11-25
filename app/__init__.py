@@ -8,12 +8,17 @@ from .errors import zarejestruj_obsluge_bledow
 from .filters import zarejestruj_filtry
 from .services import dostepne_regiony
 from flask_wtf.csrf import CSRFProtect
+from .extensions import db, migrate
+from .commands import zarejestruj_polecenia
 
 csrf=CSRFProtect()
 
 def create_app(nazwa_konfiguracji="rozwojowa"):
     app = Flask(__name__)
     app.config.from_object(KONFIGURACJE[nazwa_konfiguracji])
+    db.init_app(app)
+    migrate.init_app(app, db, render_as_batch=True)
+    from . import models  
     app.logger.setLevel(logging.INFO)
     zarejestruj_filtry(app)
 
@@ -46,6 +51,7 @@ def create_app(nazwa_konfiguracji="rozwojowa"):
         return response
 
     zarejestruj_obsluge_bledow(app)
+    zarejestruj_polecenia(app)
     csrf.init_app(app)
 
     return app
