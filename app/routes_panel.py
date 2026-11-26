@@ -15,53 +15,36 @@ def index():
 
 
 @panel_bp.get("/kpi")
+@panel_bp.get("/kpi")
 def kpi():
-    sciezka = current_app.config["SCIEZKA_DANYCH"]
-    formularz = FiltrForm(request.args)  
-    
-    # Pobieramy poprawne, czyste nazwy regionów za pomocą dostepne_regiony
-    regiony = dostepne_regiony(sciezka)
-    formularz.region.choices = [("", "wszystkie")] + [(r, r) for r in regiony]
+    region = request.args.get("region")
+    rok = request.args.get("rok", type=int)
+    regiony = dostepne_regiony()
 
-    region = rok = None
-    if formularz.validate():
-        region = formularz.region.data or None
-        rok = formularz.rok.data or None
-    else:
-        # Jeśli parametry są w URL, ale walidacja (np. zakres roku) nie przeszła,
-        # wyciągamy surowe dane, aby zachować wpisaną wartość w formularzu i tytule
-        region = request.args.get("region") or None
-        rok_str = request.args.get("rok")
-        rok = int(rok_str) if rok_str and rok_str.isdigit() else None
-        
-        # Komunikat flash dajemy tylko przy realnym błędzie/pominięciu
-        if request.args:
-            flash("Kryteria zawężenia zostały pominięte", "warning")
+    if region is not None and region not in regiony:
+        abort(404, description=f"Nieznany region: {region}")
 
-    wskazniki = policz_wskazniki(sciezka, region, rok)
-    
+    wskazniki = policz_wskazniki(region, rok)
+    current_app.logger.info("Obliczono wskaźniki dla regionu %s", wskazniki["region"])
+
     return render_template(
         "panel.html",
-        formularz=formularz,
         wskazniki=wskazniki,
-        zestawienie=zestawienie_regionow(sciezka),
-        dzisiaj=date.today()
+        zestawienie=zestawienie_regionow(),
     )
 @panel_bp.get("/regiony/<region:kod>")
 def region(kod):
-    sciezka = current_app.config["SCIEZKA_DANYCH"]
-    regiony = dostepne_regiony(sciezka)
+    regiony = dostepne_regiony()
 
     if kod not in regiony:
         abort(404, description=f"Nieznany region: {kod}")
 
-    wskazniki = policz_wskazniki(sciezka, kod)
+    wskazniki = policz_wskazniki(kod)
 
     return render_template(
         "panel.html",
         wskazniki=wskazniki,
-        zestawienie=zestawienie_regionow(sciezka),
-        dzisiaj=date.today()
+        zestawienie=zestawienie_regionow(),
     )
 
 
@@ -75,7 +58,7 @@ def raport(rok):
 @panel_bp.route("/raporty/nowy", methods=["GET", "POST"])
 def nowy_raport():
     sciezka = current_app.config["SCIEZKA_DANYCH"]
-    regiony = dostepne_regiony(sciezka)
+    regiony = dostepne_regiony()
 
     istniejace = {(r["rok"], r["region"]) for r in wykaz_raportow()}
     formularz = RaportForm(istniejace=istniejace)

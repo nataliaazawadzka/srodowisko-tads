@@ -16,6 +16,7 @@ class Config:
 
 class RozwojowaConfig(Config):
     DEBUG = True
+    SQLALCHEMY_ECHO = False
 
 
 KONFIGURACJE = {"rozwojowa": RozwojowaConfig, "produkcyjna": Config}

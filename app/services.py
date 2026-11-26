@@ -1,9 +1,9 @@
 import csv
 import io
-from pathlib import Path
 from datetime import date
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
+from sqlalchemy import func
 from .extensions import db
 from .models import Zamowienie
 
@@ -29,37 +29,49 @@ def wczytaj_zamowienia(sciezka):
     return zamowienia
 
 
-def dostepne_regiony(sciezka):
-    """Zwraca posortowana liste unikalnych regionow."""
-    zamowienia = wczytaj_zamowienia(sciezka)
-    regiony = sorted(list({z["region"] for z in zamowienia}))
-    return regiony
+def dostepne_regiony():
+    zapytanie = db.select(Zamowienie.region).distinct().order_by(Zamowienie.region)
+    return list(db.session.scalars(zapytanie))
 
 
-def policz_wskazniki(sciezka, region=None, rok=None):
-    zamowienia = wczytaj_zamowienia(sciezka)
+def _zawez(zapytanie, region, rok):
+    if region:
+        zapytanie = zapytanie.where(Zamowienie.region == region)
+    if rok:
+        zapytanie = zapytanie.where(
+            Zamowienie.data >= date(rok, 1, 1),
+            Zamowienie.data < date(rok + 1, 1, 1),
+        )
+    return zapytanie
 
-    if region is not None:
-        zamowienia = [z for z in zamowienia if z["region"] == region]
 
-    if rok is not None:
-        zamowienia = [z for z in zamowienia if z["data"].startswith(str(rok))]
+def _policz_marze(przychod, koszt):
+    if przychod == 0:
+        return Decimal("0")
+    return ((przychod - koszt) / przychod).quantize(
+        Decimal("0.0001"), rounding=ROUND_HALF_UP
+    )
 
-    liczba_zamowien = len(zamowienia)
-    przychod = round(sum(z["przychod"] for z in zamowienia), 2)
-    koszt = round(sum(z["koszt"] for z in zamowienia), 2)
 
-    if przychod == 0.0:
-        marza = 0.0
-    else:
-        marza = round((przychod - koszt) / przychod, 4)
-
+def policz_wskazniki(region=None, rok=None):
+    zapytanie = _zawez(
+        db.select(
+            func.count().label("liczba_zamowien"),
+            func.coalesce(func.sum(Zamowienie.przychod), 0).label("przychod"),
+            func.coalesce(func.sum(Zamowienie.koszt), 0).label("koszt"),
+        ),
+        region,
+        rok,
+    )
+    wiersz = db.session.execute(zapytanie).one()
+    przychod = Decimal(wiersz.przychod)
+    koszt = Decimal(wiersz.koszt)
     return {
-        "region": region,
-        "liczba_zamowien": liczba_zamowien,
+        "region": region or "wszystkie",
+        "liczba_zamowien": wiersz.liczba_zamowien,
         "przychod": przychod,
         "koszt": koszt,
-        "marza": marza,
+        "marza": _policz_marze(przychod, koszt),
     }
 
 lista_RAPORTY = []
@@ -75,9 +87,31 @@ def wykaz_raportow():
 def raporty_roku(rok):
     return [r for r in lista_RAPORTY if r["rok"] == rok]
 
-def zestawienie_regionow(sciezka):
-    regiony = sorted(dostepne_regiony(sciezka))
-    return [policz_wskazniki(sciezka, region) for region in regiony]
+def zestawienie_regionow():
+    zapytanie = (
+        db.select(
+            Zamowienie.region,
+            func.count().label("liczba_zamowien"),
+            func.coalesce(func.sum(Zamowienie.przychod), 0).label("przychod"),
+            func.coalesce(func.sum(Zamowienie.koszt), 0).label("koszt"),
+        )
+        .group_by(Zamowienie.region)
+        .order_by(Zamowienie.region)
+    )
+    wynik = []
+    for wiersz in db.session.execute(zapytanie):
+        przychod = Decimal(wiersz.przychod)
+        koszt = Decimal(wiersz.koszt)
+        wynik.append(
+            {
+                "region": wiersz.region,
+                "liczba_zamowien": wiersz.liczba_zamowien,
+                "przychod": przychod,
+                "koszt": koszt,
+                "marza": _policz_marze(przychod, koszt),
+            }
+        )
+    return wynik
 
 WYMAGANE_KOLUMNY = {"data", "region", "przychod", "koszt"}
 

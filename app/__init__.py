@@ -25,9 +25,11 @@ def create_app(nazwa_konfiguracji="rozwojowa"):
     @app.context_processor
     def dane_wspolne():
         return {
-            "regiony": dostepne_regiony(app.config["SCIEZKA_DANYCH"]),
+            "regiony": dostepne_regiony(),
+            "dzisiaj": date.today(),
             "rok_biezacy": date.today().year,
         }
+            
 
     app.url_map.converters["region"] = RegionConverter
 
