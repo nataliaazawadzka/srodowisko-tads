@@ -6,6 +6,8 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from sqlalchemy import func
 from .extensions import db
 from .models import Zamowienie
+from sqlalchemy.exc import IntegrityError
+from .models import Raport, Zamowienie
 
 
 def wczytaj_zamowienia(sciezka):
@@ -74,18 +76,32 @@ def policz_wskazniki(region=None, rok=None):
         "marza": _policz_marze(przychod, koszt),
     }
 
-lista_RAPORTY = []
-
-def zapisz_raport(rok, region, uwagi=""):
-    raport = {"rok": rok, "region": region, "uwagi":uwagi}
-    if raport not in lista_RAPORTY:
-        lista_RAPORTY.append(raport)
+def zapisz_raport(rok, region, uwagi="", szczegoly=False):
+    raport = Raport(rok=rok, region=region, uwagi=uwagi, szczegoly=szczegoly)
+    db.session.add(raport)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return None
     return raport
+
+
 def wykaz_raportow():
-    return lista_RAPORTY
+    zapytanie = db.select(Raport).order_by(Raport.rok.desc(), Raport.region)
+    return db.session.scalars(zapytanie).all()
+
 
 def raporty_roku(rok):
-    return [r for r in lista_RAPORTY if r["rok"] == rok]
+    zapytanie = (
+        db.select(Raport)
+        .where(Raport.rok == rok)
+        .order_by(Raport.region)
+    )
+    return [
+        {"rok": r.rok, "region": r.region, "uwagi": r.uwagi}
+        for r in db.session.scalars(zapytanie)
+    ]
 
 def zestawienie_regionow():
     zapytanie = (

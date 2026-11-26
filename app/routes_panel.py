@@ -11,7 +11,7 @@ ROK_DOMYSLNY = 2026
 
 @panel_bp.get("/")
 def index():
-    return "Panel wskaźników"
+    return render_template("index.html")
 
 
 @panel_bp.get("/kpi")
@@ -57,21 +57,21 @@ def raport(rok):
 
 @panel_bp.route("/raporty/nowy", methods=["GET", "POST"])
 def nowy_raport():
-    sciezka = current_app.config["SCIEZKA_DANYCH"]
-    regiony = dostepne_regiony()
-
-    istniejace = {(r["rok"], r["region"]) for r in wykaz_raportow()}
+    istniejace = {(r.rok, r.region) for r in wykaz_raportow()}
     formularz = RaportForm(istniejace=istniejace)
-    formularz.region.choices = [("", "-- wybierz region --")] + [(r, r) for r in regiony]
+    formularz.region.choices = [(k, k) for k in dostepne_regiony()]
 
     if formularz.validate_on_submit():
-        zapisz_raport(
-            rok=formularz.rok.data,
-            region=formularz.region.data,
-            uwagi=formularz.uwagi.data
+        raport = zapisz_raport(
+            formularz.rok.data,
+            formularz.region.data,
+            formularz.uwagi.data,
+            formularz.szczegoly.data,
         )
-        flash(f"Raport za rok {formularz.rok.data} zapisany", "success")
-        return redirect(url_for("panel.raport", rok=formularz.rok.data), 303)
+        if raport is not None:
+            flash(f"Raport za rok {formularz.rok.data} zapisany", "success")
+            return redirect(url_for("panel.raport", rok=formularz.rok.data), 303)
+        formularz.rok.errors.append("Raport za ten rok i region już istnieje")
 
     status = 422 if formularz.errors else 200
     return render_template("new_report.html", formularz=formularz), status
