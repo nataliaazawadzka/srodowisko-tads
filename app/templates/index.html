@@ -1,6 +1,23 @@
 {% extends "base.html" %}
-{% block tytul %}Strona startowa{% endblock %}
+
+{% block tytul %}Panel wskaźników{% endblock %}
+
 {% block tresc %}
 <h1>Panel wskaźników</h1>
-<p>Aplikacja do analizy zamówień, marż oraz zestawień regionalnych.</p>
+<p>System raportowania sprzedaży i wskaźników KPI według regionów.</p>
+
+{% if current_user.is_authenticated %}
+    <p>Witaj, {{ current_user.login }}. Twoja rola: {{ current_user.rola }}.</p>
+    <ul>
+        <li><a href="{{ url_for('panel.kpi') }}">Panel wskaźników</a></li>
+        {% if current_user.ma_role('analityk', 'kierownik') %}
+            <li><a href="{{ url_for('panel.nowy_raport') }}">Nowy raport</a></li>
+        {% endif %}
+        {% if current_user.ma_role('kierownik') %}
+            <li><a href="{{ url_for('panel.wczytaj') }}">Wczytanie zbioru</a></li>
+        {% endif %}
+    </ul>
+{% else %}
+    <p><a href="{{ url_for('auth.logowanie') }}">Zaloguj się</a>, aby przejść do panelu i raportów.</p>
+{% endif %}
 {% endblock %}

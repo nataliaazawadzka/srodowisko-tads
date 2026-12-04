@@ -1,6 +1,6 @@
 from urllib.parse import unquote
 
-from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for, jsonify
 from flask_login import login_required, login_user, logout_user
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -64,3 +64,10 @@ def wylogowanie():
     logout_user()
     flash("Wylogowano", "info")
     return redirect(url_for("panel.index"), 303)
+
+@login_manager.unauthorized_handler
+def brak_uwierzytelnienia():
+    if request.path.startswith("/api"):
+        return jsonify(blad="Wymagane uwierzytelnienie", kod=401), 401
+    flash(login_manager.login_message, login_manager.login_message_category)
+    return redirect(url_for("auth.logowanie", next=request.full_path.rstrip("?")))

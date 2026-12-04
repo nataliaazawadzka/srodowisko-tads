@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block tytul %}Szczegóły raportu {{ raport.rok }} ({{ raport.region }}){% endblock %}
+
+{% block tresc %}
+<h1>Szczegóły raportu {{ raport.rok }}</h1>
+<ul>
+    <li>Rok: {{ raport.rok }}</li>
+    <li>Region: {{ raport.region }}</li>
+    <li>Autor: {{ raport.autor.login if raport.autor else "brak" }}</li>
+    <li>Data utworzenia: {{ raport.utworzono }}</li>
+    <li>Pozycje szczegółowe: {{ "tak" if raport.szczegoly else "nie" }}</li>
+    <li>Uwagi: {{ raport.uwagi or "brak" }}</li>
+</ul>
+{% endblock %}
