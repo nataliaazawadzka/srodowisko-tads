@@ -1,9 +1,9 @@
 from datetime import date, datetime
 from decimal import Decimal
-
+from flask_login import UserMixin
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, UniqueConstraint, false, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-
+from werkzeug.security import check_password_hash, generate_password_hash
 from .extensions import db
 
 
@@ -25,6 +25,10 @@ class Raport(db.Model):
     szczegoly: Mapped[bool] = mapped_column(
         Boolean, server_default=false(), nullable=False
     )
+    autor_id: Mapped[int | None] = mapped_column(
+        ForeignKey("uzytkownik.id"), nullable=True, default=None
+    )
+    autor: Mapped["Uzytkownik | None"] = relationship(back_populates="raporty")
 
 
 class Zamowienie(db.Model):
@@ -42,3 +46,27 @@ class Zamowienie(db.Model):
     raport: Mapped["Raport | None"] = relationship(
         back_populates="zamowienia"
     )
+
+class Uzytkownik(db.Model, UserMixin):
+    __tablename__ = "uzytkownik"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    login: Mapped[str] = mapped_column(String(60), unique=True, nullable=False)
+    skrot_hasla: Mapped[str] = mapped_column(String(255), nullable=False)
+    rola: Mapped[str] = mapped_column(String(20), default="analityk")
+    aktywne: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    raporty: Mapped[list["Raport"]] = relationship(back_populates="autor")
+
+    def ustaw_haslo(self, haslo):
+        self.skrot_hasla = generate_password_hash(haslo)
+
+    def sprawdz_haslo(self, haslo):
+        return check_password_hash(self.skrot_hasla, haslo)
+
+    @property
+    def is_active(self):
+        return bool(self.aktywne)
+
+    def ma_role(self, *role):
+        return self.rola in role

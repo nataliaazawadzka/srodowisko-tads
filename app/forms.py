@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import BooleanField, IntegerField, SelectField, SubmitField, TextAreaField
+from wtforms import BooleanField, IntegerField, SelectField, SubmitField, TextAreaField, PasswordField, StringField
 from wtforms.validators import InputRequired, Length, NumberRange, Optional, ValidationError
 from flask_wtf.file import FileAllowed, FileField, FileRequired
 
@@ -34,6 +34,11 @@ class RaportForm(FormularzBazowy):
         if (pole.data, self.region.data) in self._istniejace:
             raise ValidationError("Raport za ten rok i region już istnieje")
         
+class LogowanieForm(FormularzBazowy):
+    login = StringField("Login", validators=[InputRequired()])
+    haslo = PasswordField("Hasło", validators=[InputRequired()])
+    zapamietaj = BooleanField("Zapamiętaj mnie")
+    zaloguj = SubmitField("Zaloguj")
 
 class ZbiorForm(FormularzBazowy):
     plik = FileField(

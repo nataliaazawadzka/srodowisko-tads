@@ -8,8 +8,9 @@ from .errors import zarejestruj_obsluge_bledow
 from .filters import zarejestruj_filtry
 from .services import dostepne_regiony
 from flask_wtf.csrf import CSRFProtect
-from .extensions import db, migrate
+from .extensions import db, migrate, login_manager
 from .commands import zarejestruj_polecenia
+
 
 csrf=CSRFProtect()
 
@@ -17,6 +18,7 @@ def create_app(nazwa_konfiguracji="rozwojowa"):
     app = Flask(__name__)
     app.config.from_object(KONFIGURACJE[nazwa_konfiguracji])
     db.init_app(app)
+    login_manager.init_app(app)
     migrate.init_app(app, db, render_as_batch=True)
     from . import models  
     app.logger.setLevel(logging.INFO)
@@ -35,7 +37,8 @@ def create_app(nazwa_konfiguracji="rozwojowa"):
 
     from .routes_api import api_bp
     from .routes_panel import panel_bp
-
+    from .auth import auth_bp
+    app.register_blueprint(auth_bp)
     app.register_blueprint(panel_bp)
     app.register_blueprint(api_bp, url_prefix="/api")
     
