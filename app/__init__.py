@@ -46,6 +46,7 @@ def create_app(nazwa_konfiguracji="rozwojowa"):
 
     from .api_v3 import api_v3_bp
     app.register_blueprint(api_v3_bp, url_prefix="/api/v3")
+    csrf.exempt(api_v3_bp)
 
     @app.before_request
     def przed_zapytaniem():
@@ -61,5 +62,6 @@ def create_app(nazwa_konfiguracji="rozwojowa"):
     zarejestruj_obsluge_bledow(app)
     zarejestruj_polecenia(app)
     csrf.init_app(app)
+    app.json.ensure_ascii = False
 
     return app
