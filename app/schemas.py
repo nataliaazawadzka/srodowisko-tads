@@ -75,3 +75,12 @@ class ParametryZamowienSchema(Schema):
             error="Dozwolone: data, region, przychod, id (z minusem: malejąco)",
         ),
     )
+
+class LogowanieApiSchema(Schema):
+    class Meta:
+        unknown = "raise"
+
+    error_messages = {"unknown": "Pole niedozwolone"}
+
+    login = fields.String(required=True, error_messages=KOMUNIKATY)
+    haslo = fields.String(required=True, error_messages=KOMUNIKATY)

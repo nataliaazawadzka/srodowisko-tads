@@ -12,6 +12,8 @@ class Config:
     DEBUG = False
     WTF_I18N_ENABLED = False
     MAX_CONTENT_LENGTH = 1024 * 1024
+    API_TOKEN_WAZNOSC_S = 3600
+    DEBUG = False
 
 
 class RozwojowaConfig(Config):
