@@ -157,3 +157,28 @@ def raport_dostepny(id_raportu, uzytkownik):
     if not uzytkownik.ma_role("kierownik"):
         zapytanie = zapytanie.where(Raport.autor_id == uzytkownik.id)
     return db.session.scalar(zapytanie)
+
+def szukaj_zamowien(region=None, rok=None, sortuj="-data", strona=1, na_strone=10):
+    kolumny = {
+        "id": Zamowienie.id,
+        "data": Zamowienie.data,
+        "region": Zamowienie.region,
+        "przychod": Zamowienie.przychod,
+    }
+    kolumna = kolumny[sortuj.lstrip("-")]
+    kolejnosc = kolumna.desc() if sortuj.startswith("-") else kolumna.asc()
+
+    liczenie = db.select(func.count()).select_from(Zamowienie)
+    razem = db.session.scalar(_zawez(liczenie, region, rok))
+
+    zapytanie = (
+        _zawez(db.select(Zamowienie), region, rok)
+        .order_by(kolejnosc, Zamowienie.id.asc())
+        .limit(na_strone)
+        .offset((strona - 1) * na_strone)
+    )
+    return db.session.scalars(zapytanie).all(), razem
+
+
+def znajdz_zamowienie(id_zamowienia):
+    return db.session.get(Zamowienie, id_zamowienia)
