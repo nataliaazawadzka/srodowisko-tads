@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "macros.html" import pole %}
+
+{% block tytul %}Wykresy{% endblock %}
+
+{% block tresc %}
+<h1>Wykresy sprzedaży</h1>
+
+<form method="get">
+  {{ pole(formularz.region) }}
+  {{ pole(formularz.rok) }}
+  <button type="submit">Zastosuj</button>
+</form>
+
+{% set kryteria = {"region": formularz.region.data, "rok": formularz.rok.data} %}
+
+<section class="wykresy">
+  <figure>
+    <img src="{{ url_for('wykresy.rysunek', nazwa='revenue.png', **kryteria) }}"
+         width="880" height="440"
+         alt="Przychód miesięczny według regionów (wykres liniowy)">
+    <figcaption>Przychód miesięczny (matplotlib, PNG)</figcaption>
+  </figure>
+  <figure>
+    <img src="{{ url_for('wykresy.rysunek', nazwa='margin.png', **kryteria) }}"
+         width="572" height="396"
+         alt="Marża procentowa według regionów (wykres słupkowy)">
+    <figcaption>Marża według regionów (matplotlib, PNG)</figcaption>
+  </figure>
+  <figure>
+    <img src="{{ url_for('wykresy.rysunek', nazwa='revenue.svg', **kryteria) }}"
+         alt="Przychód miesięczny według regionów (wykres wektorowy SVG)">
+    <figcaption>Przychód miesięczny (Pygal, SVG)</figcaption>
+  </figure>
+</section>
+
+<h2>Marża w tabeli</h2>
+<table>
+  <tr><th>Region</th><th>Marża</th></tr>
+  {% for region, wartosc in marza.items() %}
+  <tr>
+    <td>{{ region }}</td>
+    <td>{{ "%.1f"|format(wartosc * 100)|replace(".", ",") }}%</td>
+  </tr>
+  {% endfor %}
+</table>
+
+<p><a href="{{ url_for('wykresy.eksport', **kryteria) }}">Pobierz dane (CSV)</a></p>
+{% endblock %}

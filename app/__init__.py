@@ -38,6 +38,9 @@ def create_app(nazwa_konfiguracji="rozwojowa"):
     from .routes_api import api_bp
     from .routes_panel import panel_bp
     from .auth import auth_bp
+    from .charts import wykresy_bp
+
+    app.register_blueprint(wykresy_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(panel_bp)
     app.register_blueprint(api_bp, url_prefix="/api")
