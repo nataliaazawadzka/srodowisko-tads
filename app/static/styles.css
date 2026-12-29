@@ -166,3 +166,9 @@ footer {
   button,
   input[type="submit"] { width: 100%; }
 }
+
+/* Wykresy: siatka rysunków (obrazy PNG i SVG) */
+.wykresy { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: var(--odstep); margin: var(--odstep) 0; }
+.wykresy figure { margin: 0; padding: .75rem; background: #FFFFFF; border: 1px solid var(--kolor-linia); border-radius: .5rem; }
+.wykresy img { max-width: 100%; height: auto; }
+.wykresy figcaption { margin-top: .5rem; font-size: .9rem; color: #566174; }
